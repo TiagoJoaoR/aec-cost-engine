@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AEC Cost Engine — FIEBDC-3 (.BC3), Preços Locais &amp; API INE (ICCHN) | Tiago Rodrigues</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f7f7f8;
+      --surface2: #f1f2f4;
+      --ink: #0a0a0a;
+      --ink2: #1f2937;
+      --muted: #5b6472;
+      --line: #e4e6ea;
+      --crimson: #e13b47;
+      --crimson-soft: rgba(225, 59, 71, 0.08);
+      --green: #15803d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      font-size: 14px;
+    }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .top-stripe { display: flex; height: 4px; width: 100%; }
+    .top-stripe-dark { flex: 0 0 78%; background: var(--ink); }
+    .top-stripe-red { flex: 1; background: var(--crimson); }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 60;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--line);
+      padding: 12px 24px;
+    }
+    .topbar-inner {
+      max-width: 1180px; margin: 0 auto;
+      display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap;
+    }
+    .brand-bar { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--ink); }
+    .brand-name { font-size: 0.9rem; font-weight: 900; letter-spacing: -0.02em; text-transform: uppercase; }
+    .brand-sep { width: 1px; height: 18px; background: var(--line); }
+    .brand-portal { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--crimson); }
+    .nav-links { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .nav-links a {
+      color: var(--ink2); text-decoration: none;
+      font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+      padding: 5px 8px; border-bottom: 2px solid transparent; transition: 0.15s;
+    }
+    .nav-links a:hover { color: var(--crimson); border-bottom-color: var(--crimson); }
+
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 24px 72px; }
+    header.hero { padding-bottom: 24px; border-bottom: 2px solid var(--ink); margin-bottom: 26px; }
+    .eyebrow {
+      font-size: 0.72rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase;
+      color: var(--crimson); margin-bottom: 10px; display: flex; align-items: center; gap: 10px;
+    }
+    .eyebrow::before { content: ""; display: inline-block; width: 20px; height: 2px; background: var(--crimson); }
+    .hero h1 {
+      margin: 0; font-size: clamp(1.75rem, 3.6vw, 2.6rem); font-weight: 900;
+      line-height: 1.0; letter-spacing: -0.035em; text-transform: uppercase;
+    }
+    .hero h1 .accent { color: var(--crimson); }
+    .hero-sub { margin: 12px 0 0; max-width: 820px; color: var(--muted); font-size: 0.94rem; }
+
+    .tabs { display: flex; gap: 8px; margin-top: 20px; flex-wrap: wrap; }
+    .tab-btn {
+      background: var(--surface); color: var(--ink); border: 1px solid var(--line);
+      padding: 10px 16px; font-size: 0.73rem; font-weight: 800; letter-spacing: 0.09em;
+      text-transform: uppercase; cursor: pointer; transition: 0.15s;
+    }
+    .tab-btn:hover { border-color: var(--ink); }
+    .tab-btn.active { background: var(--ink); color: #fff; border-color: var(--ink); border-bottom: 3px solid var(--crimson); }
+
+    .controls-bar {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px; background: var(--surface); border: 1px solid var(--line); padding: 16px; margin-bottom: 22px;
+    }
+    .ctrl label {
+      display: block; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.11em;
+      text-transform: uppercase; color: var(--muted); margin-bottom: 6px;
+    }
+    .ctrl input, .ctrl select {
+      width: 100%; padding: 9px 10px; border: 1px solid var(--line); background: #fff;
+      font-family: inherit; font-size: 0.85rem; font-weight: 600; color: var(--ink);
+    }
+    .ctrl input:focus, .ctrl select:focus { outline: none; border-color: var(--crimson); }
+
+    .kpi-strip {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px; margin-bottom: 24px;
+    }
+    .kpi { border: 1px solid var(--line); padding: 14px 16px; background: #fff; border-left: 3px solid var(--ink); }
+    .kpi.accent { border-left-color: var(--crimson); }
+    .kpi-lbl { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+    .kpi-val { font-size: 1.35rem; font-weight: 900; margin-top: 4px; letter-spacing: -0.02em; }
+    .kpi-note { font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
+
+    .layout-2col { display: grid; grid-template-columns: 370px 1fr; gap: 20px; align-items: start; }
+    @media (max-width: 920px) { .layout-2col { grid-template-columns: 1fr; } }
+
+    .panel { border: 1px solid var(--line); background: #fff; }
+    .panel-head {
+      padding: 12px 16px; background: var(--surface); border-bottom: 1px solid var(--line);
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .panel-title { font-size: 0.74rem; font-weight: 900; letter-spacing: 0.12em; text-transform: uppercase; margin: 0; }
+
+    .art-item {
+      padding: 13px 16px; border-bottom: 1px solid var(--line); cursor: pointer; transition: 0.12s;
+    }
+    .art-item:hover { background: var(--surface); }
+    .art-item.selected { background: var(--crimson-soft); border-left: 3px solid var(--crimson); }
+    .art-code { font-size: 0.72rem; font-weight: 800; color: var(--crimson); letter-spacing: 0.08em; }
+    .art-title { font-size: 0.88rem; font-weight: 700; margin: 2px 0 4px; }
+    .art-prices { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--muted); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th {
+      text-align: left; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.09em;
+      text-transform: uppercase; color: var(--muted); padding: 10px 12px;
+      background: var(--surface); border-bottom: 1px solid var(--line);
+    }
+    td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+    .badge {
+      display: inline-block; padding: 2px 6px; font-size: 0.66rem; font-weight: 800;
+      text-transform: uppercase; letter-spacing: 0.06em; border: 1px solid var(--line); background: var(--surface);
+    }
+    .badge.mo { color: #0369a1; border-color: #bae6fd; background: #f0f9ff; }
+    .badge.mt { color: #15803d; border-color: #bbf7d0; background: #f0fdf4; }
+    .badge.mq { color: #b45309; border-color: #fde68a; background: #fffbeb; }
+    .badge.local { color: var(--crimson); border-color: var(--crimson); background: var(--crimson-soft); }
+
+    .price-input {
+      width: 86px; padding: 5px 7px; border: 1px solid var(--line); font-family: inherit;
+      font-size: 0.82rem; font-weight: 700; text-align: right;
+    }
+    .price-input:focus { outline: none; border-color: var(--crimson); background: #fff9fa; }
+
+    .btn-ink {
+      background: var(--ink); color: #fff; border: 1px solid var(--ink);
+      padding: 9px 15px; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.09em;
+      text-transform: uppercase; cursor: pointer; transition: 0.15s;
+    }
+    .btn-ink:hover { background: var(--crimson); border-color: var(--crimson); }
+    .btn-outline {
+      background: #fff; color: var(--ink); border: 1px solid var(--ink);
+      padding: 8px 13px; font-size: 0.71rem; font-weight: 800; letter-spacing: 0.08em;
+      text-transform: uppercase; cursor: pointer; transition: 0.15s;
+    }
+    .btn-outline:hover { border-color: var(--crimson); color: var(--crimson); }
+
+    textarea.bc3-box {
+      width: 100%; height: 210px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.78rem; padding: 12px; border: 1px solid var(--line); background: var(--surface);
+      color: var(--ink); resize: vertical;
+    }
+    .hidden { display: none !important; }
+    footer {
+      margin-top: 48px; border-top: 2px solid var(--ink); padding-top: 20px;
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      font-size: 0.78rem; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="top-stripe"><div class="top-stripe-dark"></div><div class="top-stripe-red"></div></div>
+  <nav class="topbar">
+    <div class="topbar-inner">
+      <a href="https://tiagojoaor.github.io/" class="brand-bar">
+        <span class="brand-name">Tiago Rodrigues</span>
+        <span class="brand-sep"></span>
+        <span class="brand-portal">AEC Cost Engine · .BC3 &amp; INE</span>
+      </a>
+      <div class="nav-links">
+        <a href="https://tiagojoaor.github.io/">← Portfólio</a>
+        <a href="https://github.com/TiagoJoaoR/aec-cost-engine" target="_blank" rel="noopener">GitHub ↗</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="wrap">
+    <header class="hero">
+      <div class="eyebrow">Orçamentação &amp; Engenharia de Custos · Motor BYOD + API Oficial INE</div>
+      <h1>Motor de Preços, <span class="accent">.BC3</span> &amp; Índices INE</h1>
+      <p class="hero-sub">
+        Experimente o motor de recálculo híbrido diretamente no navegador: decomposição de artigos compostos (Mão de Obra, Materiais e Equipamentos), atualização diferenciada pelo índice oficial <strong>INE ICCHN (2015–2026)</strong>, sobreposição de preços locais com <em>Audit Log</em> e importador nativo <strong>FIEBDC-3 (.BC3)</strong>.
+      </p>
+      <div class="tabs">
+        <button class="tab-btn active" id="btn-tab-cat" onclick="setTab('cat')">01 · Catálogo &amp; Recálculo INE</button>
+        <button class="tab-btn" id="btn-tab-mqt" onclick="setTab('mqt')">02 · Mapa de Quantidades (<span id="mqt-count">2</span>)</button>
+        <button class="tab-btn" id="btn-tab-bc3" onclick="setTab('bc3')">03 · Importador FIEBDC-3 (.BC3)</button>
+        <button class="tab-btn" id="btn-tab-audit" onclick="setTab('audit')">04 · Audit Log (<span id="audit-count">0</span>)</button>
+      </div>
+    </header>
+
+    <!-- TAB 1: CATALOGO & RECALCULO -->
+    <section id="tab-cat">
+      <div class="controls-bar">
+        <div class="ctrl">
+          <label>Pesquisar Artigo / Código</label>
+          <input type="text" id="q-input" placeholder="Ex: betão, C30/37, ETICS, aço..." oninput="renderList()" />
+        </div>
+        <div class="ctrl">
+          <label>Ano Base da Tabela</label>
+          <select id="base-yr" onchange="recalcAll()"></select>
+        </div>
+        <div class="ctrl">
+          <label>Período Alvo Oficial (INE ICCHN)</label>
+          <select id="target-yr" onchange="recalcAll()"></select>
+        </div>
+        <div class="ctrl">
+          <label>Fator Regional / Estaleiro (%)</label>
+          <input type="number" id="reg-factor" value="100" min="70" max="150" step="1" oninput="recalcAll()" />
+        </div>
+      </div>
+
+      <div class="kpi-strip">
+        <div class="kpi">
+          <div class="kpi-lbl">Variação INE · Materiais</div>
+          <div class="kpi-val tabular" id="kpi-mat">+0,0%</div>
+          <div class="kpi-note" id="kpi-mat-note">Índice ICCHN Materiais</div>
+        </div>
+        <div class="kpi accent">
+          <div class="kpi-lbl">Variação INE · Mão de Obra</div>
+          <div class="kpi-val tabular" id="kpi-mo">+0,0%</div>
+          <div class="kpi-note" id="kpi-mo-note">Índice ICCHN Mão de Obra</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">Preços Locais Ativos</div>
+          <div class="kpi-val tabular" id="kpi-locals">0</div>
+          <div class="kpi-note">Sobrepõem o índice estatístico</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">Total Mapa Quantidades</div>
+          <div class="kpi-val tabular" id="kpi-mqt-total">0,00 €</div>
+          <div class="kpi-note">Sem IVA · Recalculado</div>
+        </div>
+      </div>
+
+      <div class="layout-2col">
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">Artigos Compostos (<span id="art-total">0</span>)</h2>
+            <button class="btn-outline" style="padding:4px 8px;font-size:0.65rem" onclick="resetLocals()">Limpar Locais</button>
+          </div>
+          <div id="art-list"></div>
+        </div>
+
+        <div class="panel" id="detail-panel"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: MAPA DE QUANTIDADES -->
+    <section id="tab-mqt" class="hidden">
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Mapa de Quantidades &amp; Orçamento Comparativo (Base vs. Recalculado)</h2>
+          <div style="display:flex;gap:8px">
+            <button class="btn-ink" onclick="exportMqtCsv()">Exportar CSV Seguro ↓</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead>
+              <tr>
+                <th>Código</th>
+                <th>Designação do Artigo</th>
+                <th>Ud</th>
+                <th>Qtd.</th>
+                <th>P.U. Base</th>
+                <th>P.U. Atual</th>
+                <th>Desvio</th>
+                <th>Total Atual</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="mqt-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: IMPORTADOR BC3 -->
+    <section id="tab-bc3" class="hidden">
+      <div class="panel" style="padding:20px">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px">
+          <div>
+            <h2 class="panel-title" style="font-size:0.85rem">Importador Nativo FIEBDC-3 (.BC3)</h2>
+            <p style="margin:4px 0 0;font-size:0.82rem;color:var(--muted)">
+              Carregue um ficheiro <code>.bc3</code> do seu computador ou experimente o excerto FIEBDC-3 abaixo para extrair capítulos (<code>~C</code>), decomposições (<code>~D</code>) e textos técnicos (<code>~T</code>).
+            </p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <input type="file" id="bc3-file" accept=".bc3,.txt" style="display:none" onchange="handleBc3File(event)" />
+            <button class="btn-outline" onclick="document.getElementById('bc3-file').click()">Abrir Ficheiro .BC3…</button>
+            <button class="btn-outline" onclick="loadSampleBc3()">Carregar Exemplo .BC3</button>
+            <button class="btn-ink" onclick="parseAndImportBc3()">Importar para o Catálogo →</button>
+          </div>
+        </div>
+        <textarea id="bc3-input" class="bc3-box" spellcheck="false"></textarea>
+        <div id="bc3-result" style="margin-top:14px;font-size:0.83rem"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: AUDIT LOG -->
+    <section id="tab-audit" class="hidden">
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Registo Imutável de Auditoria de Preços Locais (Triggers / Linhagem)</h2>
+        </div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead>
+              <tr>
+                <th>Timestamp</th>
+                <th>Recurso Unitário</th>
+                <th>Preço Anterior</th>
+                <th>Novo Preço Local</th>
+                <th>Origem / Nota</th>
+              </tr>
+            </thead>
+            <tbody id="audit-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div><strong>AEC Cost Engine</strong> · Modelo BYOD (FIEBDC-3 <code>.bc3</code> + API Oficial INE ICCHN · Base 2021 = 100).</div>
+      <div style="display:flex;gap:16px">
+        <a href="https://tiagojoaor.github.io/" style="color:var(--ink);font-weight:700;text-decoration:none">tiagojoaor.github.io</a>
+        <a href="https://github.com/TiagoJoaoR/aec-cost-engine" target="_blank" rel="noopener" style="color:var(--ink);font-weight:700;text-decoration:none">GitHub ↗</a>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    // Índices Oficiais INE — ICCHN (Base 2021 = 100): [Período, Label, Global, Materiais, Mão de Obra]
+    const INE_ICCHN = [
+      ["2018", "Média 2018", 89.9, 91.0, 88.2],
+      ["2019", "Média 2019", 92.0, 91.8, 92.1],
+      ["2020", "Média 2020", 93.9, 92.9, 95.1],
+      ["2021", "Base 2021 (100,0)", 100.0, 100.0, 100.0],
+      ["2022", "Média 2022", 112.2, 116.7, 106.3],
+      ["2023", "Média 2023", 116.5, 117.8, 114.9],
+      ["2024", "Média 2024", 120.4, 117.4, 124.3],
+      ["2025", "Média 2025", 125.2, 118.5, 133.8],
+      ["2026-10", "Outubro 2026 (Último INE)", 136.16, 127.66, 147.06]
+    ];
+
+    // Catálogo demonstrativo Nível Verde (preços referência base 2021)
+    let ARTICLES = [
+      {
+        code: "EST.BET.010", chapter: "Estruturas de Betão Armado", unit: "m³",
+        title: "Betão armado C30/37 XC2(P) Cl 0,4 Dmax22 S3 em sapatas e muros de fundação",
+        desc: "Fornecimento, bombagem, betonagem e vibração mecânica de betão pronto C30/37 em elementos de fundação e contenção.",
+        directPct: 3.0,
+        decomp: [
+          { code: "mt.bet.c30", type: "mt", unit: "m³", desc: "Betão pronto C30/37 XC2(P) S3 em central certificada", yield: 1.05, price: 78.50 },
+          { code: "mq.bom.01", type: "mq", unit: "h", desc: "Camião-bomba de betão com lança de 36 m", yield: 0.14, price: 95.00 },
+          { code: "mo.ofi.01", type: "mo", unit: "h", desc: "Oficial de 1.ª pedreiro / betonador", yield: 0.55, price: 14.20 },
+          { code: "mo.ser.01", type: "mo", unit: "h", desc: "Servente de construção civil", yield: 0.55, price: 11.40 }
+        ]
+      },
+      {
+        code: "EST.ACO.020", chapter: "Estruturas de Betão Armado", unit: "kg",
+        title: "Aço A500 NR em varão nervurado cortado, dobrado e armado em obra",
+        desc: "Fornecimento e montagem de armaduras em aço A500 NR, incluindo arame de atar, espaçadores e perdas.",
+        directPct: 2.0,
+        decomp: [
+          { code: "mt.aco.500", type: "mt", unit: "kg", desc: "Varão de aço nervurado A500 NR certificado", yield: 1.07, price: 0.88 },
+          { code: "mt.ara.01", type: "mt", unit: "kg", desc: "Arame recozido e espaçadores plásticos", yield: 0.02, price: 2.40 },
+          { code: "mo.arm.01", type: "mo", unit: "h", desc: "Oficial armador de ferro", yield: 0.028, price: 14.60 },
+          { code: "mo.ser.01", type: "mo", unit: "h", desc: "Servente de construção civil", yield: 0.020, price: 11.40 }
+        ]
+      },
+      {
+        code: "EST.COF.030", chapter: "Estruturas de Betão Armado", unit: "m²",
+        title: "Cofragem e descofragem plana em painéis metálicos / contraplacado marítimo",
+        desc: "Montagem, escoramento, aplicação de descofrante e desmontagem de cofragem para muros e vigas.",
+        directPct: 2.5,
+        decomp: [
+          { code: "mt.cof.painel", type: "mt", unit: "m²", desc: "Amortização de painel de cofragem e escoramento", yield: 0.12, price: 42.00 },
+          { code: "mt.cof.oleo", type: "mt", unit: "L", desc: "Agente descofrante biodegradável", yield: 0.05, price: 3.10 },
+          { code: "mo.car.01", type: "mo", unit: "h", desc: "Oficial carpinteiro de limpos/cofragem", yield: 0.72, price: 14.50 },
+          { code: "mo.ser.01", type: "mo", unit: "h", desc: "Servente de construção civil", yield: 0.45, price: 11.40 }
+        ]
+      },
+      {
+        code: "ALV.TER.010", chapter: "Alvenarias e Divisórias", unit: "m²",
+        title: "Alvenaria exterior em bloco térmico cerâmico e=24 cm assente com argamassa M5",
+        desc: "Execução de pano simples exterior em bloco térmico com junta descontínua para melhoria higrotérmica.",
+        directPct: 2.0,
+        decomp: [
+          { code: "mt.blc.24", type: "mt", unit: "ud", desc: "Bloco cerâmico térmico 30×24×19 cm", yield: 16.5, price: 0.92 },
+          { code: "mt.arg.m5", type: "mt", unit: "kg", desc: "Argamassa industrial pré-doseada M5", yield: 18.0, price: 0.14 },
+          { code: "mo.ofi.01", type: "mo", unit: "h", desc: "Oficial de 1.ª pedreiro / betonador", yield: 0.68, price: 14.20 },
+          { code: "mo.ser.01", type: "mo", unit: "h", desc: "Servente de construção civil", yield: 0.40, price: 11.40 }
+        ]
+      },
+      {
+        code: "REV.ETI.060", chapter: "Isolamentos e Revestimentos (ETICS)", unit: "m²",
+        title: "Sistema ETICS (Capoto) com placa EPS 100 e=60 mm e acabamento acrílico armado",
+        desc: "Isolamento térmico pelo exterior incluindo colagem, fixação mecânica, barramento armado com rede de fibra de vidro e acabamento final.",
+        directPct: 3.0,
+        decomp: [
+          { code: "mt.eps.60", type: "mt", unit: "m²", desc: "Placa poliestireno expandido EPS 100 (60 mm)", yield: 1.05, price: 6.40 },
+          { code: "mt.eti.arg", type: "mt", unit: "kg", desc: "Argamassa de colagem e barramento flexível ETICS", yield: 8.50, price: 0.68 },
+          { code: "mt.eti.acr", type: "mt", unit: "kg", desc: "Revestimento final acrílico texturado + rede 160 g/m²", yield: 2.60, price: 2.35 },
+          { code: "mo.aplic.01", type: "mo", unit: "h", desc: "Oficial aplicador de sistemas ETICS", yield: 0.95, price: 15.10 }
+        ]
+      },
+      {
+        code: "MOV.ESC.010", chapter: "Movimento de Terras", unit: "m³",
+        title: "Escavação mecânica de sapatas e valas de fundação em terreno coerente médio",
+        desc: "Escavação com giratória hidráulica e carga imediata para transporte a vazadouro licenciado.",
+        directPct: 2.0,
+        decomp: [
+          { code: "mq.gir.20t", type: "mq", unit: "h", desc: "Escavadora hidráulica giratória 21 t c/ manobrador", yield: 0.085, price: 58.00 },
+          { code: "mq.cam.01", type: "mq", unit: "h", desc: "Camião basculante para transporte interno/deposição", yield: 0.095, price: 42.00 },
+          { code: "mo.ser.01", type: "mo", unit: "h", desc: "Servente de construção civil (apoio e regularização)", yield: 0.12, price: 11.40 }
+        ]
+      }
+    ];
+
+    let LOCAL_PRICES = {}; // unit_code -> float
+    let AUDIT_LOG = [];
+    let SELECTED_CODE = ARTICLES[0].code;
+    let MQT = [
+      { code: "EST.BET.010", qty: 185 },
+      { code: "EST.ACO.020", qty: 14800 },
+      { code: "REV.ETI.060", qty: 640 }
+    ];
+
+    function fmtMoney(v) {
+      return v.toLocaleString("pt-PT", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+    }
+
+    function getFactors() {
+      const bCode = document.getElementById("base-yr").value;
+      const tCode = document.getElementById("target-yr").value;
+      const reg = (parseFloat(document.getElementById("reg-factor").value) || 100) / 100;
+      const b = INE_ICCHN.find(x => x[0] === bCode) || INE_ICCHN[3];
+      const t = INE_ICCHN.find(x => x[0] === tCode) || INE_ICCHN[8];
+      return {
+        matFactor: (t[3] / b[3]) * reg,
+        moFactor: (t[4] / b[4]) * reg,
+        eqFactor: (t[2] / b[2]) * reg,
+        rawMatPct: ((t[3] / b[3]) - 1) * 100,
+        rawMoPct: ((t[4] / b[4]) - 1) * 100,
+        baseLabel: b[1],
+        targetLabel: t[1]
+      };
+    }
+
+    function calcArticle(art) {
+      const f = getFactors();
+      let baseSum = 0;
+      let currSum = 0;
+      const rows = art.decomp.map(d => {
+        const baseImp = d.yield * d.price;
+        baseSum += baseImp;
+        const hasLocal = Object.prototype.hasOwnProperty.call(LOCAL_PRICES, d.code);
+        let unitCurr;
+        if (hasLocal) {
+          unitCurr = LOCAL_PRICES[d.code];
+        } else if (d.type === "mo") {
+          unitCurr = d.price * f.moFactor;
+        } else if (d.type === "mt") {
+          unitCurr = d.price * f.matFactor;
+        } else {
+          unitCurr = d.price * f.eqFactor;
+        }
+        const currImp = d.yield * unitCurr;
+        currSum += currImp;
+        return { ...d, hasLocal, unitCurr, baseImp, currImp };
+      });
+      const baseTotal = baseSum * (1 + (art.directPct || 0) / 100);
+      const currTotal = currSum * (1 + (art.directPct || 0) / 100);
+      return { baseTotal, currTotal, rows, deltaPct: baseTotal > 0 ? ((currTotal / baseTotal) - 1) * 100 : 0 };
+    }
+
+    function setTab(id) {
+      ["cat", "mqt", "bc3", "audit"].forEach(t => {
+        document.getElementById("tab-" + t).classList.toggle("hidden", t !== id);
+        document.getElementById("btn-tab-" + t).classList.toggle("active", t === id);
+      });
+      if (id === "mqt") renderMqt();
+      if (id === "audit") renderAudit();
+    }
+
+    function updateLocalPrice(unitCode, basePrice, valStr) {
+      const prev = Object.prototype.hasOwnProperty.call(LOCAL_PRICES, unitCode) ? LOCAL_PRICES[unitCode] : basePrice;
+      const v = parseFloat(valStr.replace(",", "."));
+      if (!isFinite(v) || v < 0) {
+        delete LOCAL_PRICES[unitCode];
+      } else {
+        LOCAL_PRICES[unitCode] = v;
+        AUDIT_LOG.unshift({
+          ts: new Date().toLocaleTimeString("pt-PT"),
+          code: unitCode,
+          prev: prev,
+          next: v,
+          note: "Cotação direta fornecedor (UI)"
+        });
+      }
+      recalcAll();
+    }
+
+    function resetLocals() {
+      LOCAL_PRICES = {};
+      recalcAll();
+    }
+
+    function addToMqt(code) {
+      const ex = MQT.find(x => x.code === code);
+      if (ex) ex.qty += 10;
+      else MQT.push({ code, qty: 25 });
+      recalcAll();
+      setTab("mqt");
+    }
+
+    function renderList() {
+      const q = (document.getElementById("q-input").value || "").trim().toLowerCase();
+      const filtered = ARTICLES.filter(a =>
+        !q || a.code.toLowerCase().includes(q) || a.title.toLowerCase().includes(q) || a.chapter.toLowerCase().includes(q)
+      );
+      document.getElementById("art-total").textContent = filtered.length;
+      document.getElementById("art-list").innerHTML = filtered.map(a => {
+        const c = calcArticle(a);
+        const sel = a.code === SELECTED_CODE ? "selected" : "";
+        const sign = c.deltaPct >= 0 ? "+" : "";
+        return `
+          <div class="art-item ${sel}" onclick="SELECTED_CODE='${a.code}'; recalcAll();">
+            <div class="art-code">${a.code} · ${a.chapter}</div>
+            <div class="art-title">${a.title}</div>
+            <div class="art-prices tabular">
+              <span>Base: ${fmtMoney(c.baseTotal)}/${a.unit}</span>
+              <strong style="color:var(--ink)">${fmtMoney(c.currTotal)}/${a.unit} <span style="color:var(--crimson)">(${sign}${c.deltaPct.toFixed(1)}%)</span></strong>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderDetail() {
+      const art = ARTICLES.find(a => a.code === SELECTED_CODE) || ARTICLES[0];
+      if (!art) return;
+      const c = calcArticle(art);
+      const sign = c.deltaPct >= 0 ? "+" : "";
+      document.getElementById("detail-panel").innerHTML = `
+        <div class="panel-head">
+          <div>
+            <span class="art-code">${art.code} · ${art.chapter}</span>
+            <h3 style="margin:2px 0 0;font-size:1.02rem;font-weight:800">${art.title}</h3>
+          </div>
+          <button class="btn-ink" onclick="addToMqt('${art.code}')">+ Adicionar ao Orçamento</button>
+        </div>
+        <div style="padding:14px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;background:#fff">
+          <p style="margin:0;font-size:0.83rem;color:var(--muted);max-width:520px">${art.desc}</p>
+          <div style="text-align:right" class="tabular">
+            <div style="font-size:0.72rem;color:var(--muted);text-transform:uppercase;font-weight:800">Preço Composto Recalculado</div>
+            <div style="font-size:1.55rem;font-weight:900;color:var(--ink)">${fmtMoney(c.currTotal)} <span style="font-size:0.85rem;font-weight:700;color:var(--muted)">/ ${art.unit}</span></div>
+            <div style="font-size:0.76rem;color:var(--crimson);font-weight:700">Base: ${fmtMoney(c.baseTotal)} (${sign}${c.deltaPct.toFixed(1)}%)</div>
+          </div>
+        </div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead>
+              <tr>
+                <th>Tipo</th>
+                <th>Recurso Unitário</th>
+                <th>Ud</th>
+                <th style="text-align:right">Rend.</th>
+                <th style="text-align:right">P.U. Base</th>
+                <th style="text-align:right">P.U. Atual / Local (€)</th>
+                <th style="text-align:right">Importância</th>
+              </tr>
+            </thead>
+            <tbody class="tabular">
+              ${c.rows.map(r => `
+                <tr>
+                  <td><span class="badge ${r.type}">${r.type.toUpperCase()}</span> ${r.hasLocal ? '<span class="badge local">LOCAL</span>' : ''}</td>
+                  <td><strong>${r.code}</strong><br><span style="color:var(--muted);font-size:0.76rem">${r.desc}</span></td>
+                  <td>${r.unit}</td>
+                  <td style="text-align:right">${r.yield.toFixed(3)}</td>
+                  <td style="text-align:right;color:var(--muted)">${r.price.toFixed(2)} €</td>
+                  <td style="text-align:right">
+                    <input class="price-input" type="text" value="${r.unitCurr.toFixed(2)}"
+                           title="Edite para fixar cotação local de fornecedor"
+                           onchange="updateLocalPrice('${r.code}', ${r.price}, this.value)" />
+                  </td>
+                  <td style="text-align:right;font-weight:700">${fmtMoney(r.currImp)}</td>
+                </tr>
+              `).join("")}
+              <tr style="background:var(--surface)">
+                <td colspan="6" style="font-weight:700;color:var(--muted)">Custos diretos complementares (${art.directPct.toFixed(1)}%)</td>
+                <td style="text-align:right;font-weight:700">${fmtMoney(c.currTotal - (c.currTotal / (1 + art.directPct / 100)))}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderMqt() {
+      let sumBase = 0, sumCurr = 0;
+      const rowsHtml = MQT.map((item, idx) => {
+        const art = ARTICLES.find(a => a.code === item.code);
+        if (!art) return "";
+        const c = calcArticle(art);
+        const totB = c.baseTotal * item.qty;
+        const totC = c.currTotal * item.qty;
+        sumBase += totB; sumCurr += totC;
+        const dPct = totB > 0 ? ((totC / totB) - 1) * 100 : 0;
+        return `
+          <tr class="tabular">
+            <td><strong style="color:var(--crimson)">${art.code}</strong></td>
+            <td>${art.title}</td>
+            <td>${art.unit}</td>
+            <td><input class="price-input" style="width:72px" type="number" min="0" step="1" value="${item.qty}" onchange="MQT[${idx}].qty=parseFloat(this.value)||0; recalcAll();" /></td>
+            <td>${fmtMoney(c.baseTotal)}</td>
+            <td><strong>${fmtMoney(c.currTotal)}</strong></td>
+            <td style="color:var(--crimson);font-weight:700">${dPct >= 0 ? '+' : ''}${dPct.toFixed(1)}%</td>
+            <td><strong>${fmtMoney(totC)}</strong></td>
+            <td><button class="btn-outline" style="padding:3px 7px" onclick="MQT.splice(${idx},1); recalcAll();">×</button></td>
+          </tr>
+        `;
+      }).join("");
+      const totDelta = sumBase > 0 ? ((sumCurr / sumBase) - 1) * 100 : 0;
+      document.getElementById("mqt-tbody").innerHTML = rowsHtml + `
+        <tr style="background:var(--surface);font-weight:900" class="tabular">
+          <td colspan="4">TOTAL ORÇAMENTO (SEM IVA)</td>
+          <td>${fmtMoney(sumBase)}</td>
+          <td>—</td>
+          <td style="color:var(--crimson)">${totDelta >= 0 ? '+' : ''}${totDelta.toFixed(1)}%</td>
+          <td style="font-size:1.05rem">${fmtMoney(sumCurr)}</td>
+          <td></td>
+        </tr>
+      `;
+    }
+
+    function renderAudit() {
+      const tb = document.getElementById("audit-tbody");
+      if (!AUDIT_LOG.length) {
+        tb.innerHTML = `<tr><td colspan="5" style="color:var(--muted);padding:18px">Nenhuma cotação local editada nesta sessão. Altere qualquer célula "P.U. Atual / Local" na Tab 01 para testar o trigger de auditoria.</td></tr>`;
+        return;
+      }
+      tb.innerHTML = AUDIT_LOG.map(a => `
+        <tr class="tabular">
+          <td>${a.ts}</td>
+          <td><strong>${a.code}</strong></td>
+          <td>${a.prev.toFixed(2)} €</td>
+          <td style="color:var(--crimson);font-weight:800">${a.next.toFixed(2)} €</td>
+          <td>${a.note}</td>
+        </tr>
+      `).join("");
+    }
+
+    function sanitizeCsv(val) {
+      const s = String(val ?? "");
+      return /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
+    }
+
+    function exportMqtCsv() {
+      const lines = ["Codigo;Designacao;Unidade;Quantidade;PU_Base_EUR;PU_Recalculado_EUR;Total_EUR"];
+      MQT.forEach(item => {
+        const art = ARTICLES.find(a => a.code === item.code);
+        if (!art) return;
+        const c = calcArticle(art);
+        lines.push([
+          sanitizeCsv(art.code),
+          `"${sanitizeCsv(art.title).replace(/"/g, '""')}"`,
+          sanitizeCsv(art.unit),
+          item.qty,
+          c.baseTotal.toFixed(2).replace(".", ","),
+          c.currTotal.toFixed(2).replace(".", ","),
+          (c.currTotal * item.qty).toFixed(2).replace(".", ",")
+        ].join(";"));
+      });
+      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "Orcamento_AEC_Cost_Engine.csv";
+      a.click();
+    }
+
+    function loadSampleBc3() {
+      document.getElementById("bc3-input").value = [
+        "~V|TIAGO_AEC|FIEBDC-3/2020|AEC_Cost_Engine||UTF-8|",
+        "~C|OBRA##||Reabilitação Pavilhão Industrial|0||",
+        "~C|CAP01#||Coberturas e Impermeabilizações|0||",
+        "~C|IMP.SBS.010|m²|Sistema bicamada em telas asfálticas SBS 4+4 kg/m² em cobertura plana|26.80||0|",
+        "~C|mt.sbs.40|m²|Membrana betuminosa modificada com polímeros SBS 4 kg/m²|5.90||3|",
+        "~C|mt.emi.bit|kg|Emulsão betuminosa primária de aderência|1.85||3|",
+        "~C|mo.imp.01|h|Oficial impermeabilizador|15.40||1|",
+        "~T|IMP.SBS.010|Fornecimento e aplicação de impermeabilização bicamada aderida a fogo sobre laje de cobertura.|",
+        "~D|OBRA##|CAP01#\\1\\1\\|",
+        "~D|CAP01#|IMP.SBS.010\\1\\1\\|",
+        "~D|IMP.SBS.010|mt.sbs.40\\1\\2.25\\mt.emi.bit\\1\\0.40\\mo.imp.01\\1\\0.65\\|"
+      ].join("\n");
+    }
+
+    function handleBc3File(ev) {
+      const f = ev.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = e => { document.getElementById("bc3-input").value = e.target.result; };
+      reader.readAsText(f, "ISO-8859-1");
+    }
+
+    function parseAndImportBc3() {
+      const raw = document.getElementById("bc3-input").value || "";
+      const records = raw.split("~").map(s => s.trim()).filter(Boolean);
+      const concepts = {}, texts = {}, decomps = {};
+      records.forEach(rec => {
+        const parts = rec.split("|");
+        const tag = parts[0].toUpperCase();
+        if (tag === "C" && parts[1]) {
+          concepts[parts[1].replace(/#+$/, "")] = {
+            rawCode: parts[1],
+            unit: parts[2] || "un",
+            title: parts[3] || parts[1],
+            price: parseFloat((parts[4] || "0").replace(",", ".")) || 0,
+            kind: parts[6] || "0"
+          };
+        } else if (tag === "T" && parts[1]) {
+          texts[parts[1].replace(/#+$/, "")] = parts[2] || "";
+        } else if (tag === "D" && parts[1] && parts[2]) {
+          const parent = parts[1].replace(/#+$/, "");
+          const tokens = parts[2].split("\\").filter(Boolean);
+          const children = [];
+          for (let i = 0; i + 2 < tokens.length; i += 3) {
+            children.push({
+              code: tokens[i].replace(/#+$/, ""),
+              factor: parseFloat(tokens[i + 1].replace(",", ".")) || 1,
+              yield: parseFloat(tokens[i + 2].replace(",", ".")) || 1
+            });
+          }
+          decomps[parent] = children;
+        }
+      });
+
+      let imported = 0;
+      Object.keys(decomps).forEach(code => {
+        const c = concepts[code];
+        if (!c || c.rawCode.includes("#")) return;
+        const rows = [];
+        decomps[code].forEach(ch => {
+          const sub = concepts[ch.code];
+          if (!sub) return;
+          const tMap = { "1": "mo", "2": "mq", "3": "mt" };
+          const tp = tMap[sub.kind] || (ch.code.startsWith("mo") ? "mo" : ch.code.startsWith("mq") ? "mq" : "mt");
+          rows.push({
+            code: ch.code, type: tp, unit: sub.unit || "un",
+            desc: sub.title, yield: ch.factor * ch.yield, price: sub.price
+          });
+        });
+        if (rows.length) {
+          ARTICLES = ARTICLES.filter(a => a.code !== code);
+          ARTICLES.unshift({
+            code, chapter: "Importado FIEBDC-3 (.BC3)", unit: c.unit || "un",
+            title: c.title, desc: texts[code] || "Artigo composto importado via parser nativo FIEBDC-3 (.BC3).",
+            directPct: 2.0, decomp: rows
+          });
+          SELECTED_CODE = code;
+          imported++;
+        }
+      });
+
+      const resBox = document.getElementById("bc3-result");
+      if (imported > 0) {
+        resBox.innerHTML = `<strong style="color:var(--green)">✓ ${imported} artigo(s) composto(s) FIEBDC-3 importado(s) com sucesso!</strong> A abrir no catálogo...`;
+        recalcAll();
+        setTimeout(() => setTab("cat"), 650);
+      } else {
+        resBox.innerHTML = `<strong style="color:var(--crimson)">Nenhum artigo composto (~C + ~D) encontrado.</strong> Clique em "Carregar Exemplo .BC3" para testar.`;
+      }
+    }
+
+    function recalcAll() {
+      const f = getFactors();
+      document.getElementById("kpi-mat").textContent = (f.rawMatPct >= 0 ? "+" : "") + f.rawMatPct.toFixed(1) + "%";
+      document.getElementById("kpi-mo").textContent = (f.rawMoPct >= 0 ? "+" : "") + f.rawMoPct.toFixed(1) + "%";
+      document.getElementById("kpi-mat-note").textContent = `${f.baseLabel} → ${f.targetLabel}`;
+      document.getElementById("kpi-mo-note").textContent = `${f.baseLabel} → ${f.targetLabel}`;
+      document.getElementById("kpi-locals").textContent = Object.keys(LOCAL_PRICES).length;
+      document.getElementById("mqt-count").textContent = MQT.length;
+      document.getElementById("audit-count").textContent = AUDIT_LOG.length;
+
+      let totalMqt = 0;
+      MQT.forEach(it => {
+        const a = ARTICLES.find(x => x.code === it.code);
+        if (a) totalMqt += calcArticle(a).currTotal * it.qty;
+      });
+      document.getElementById("kpi-mqt-total").textContent = fmtMoney(totalMqt);
+
+      renderList();
+      renderDetail();
+      renderMqt();
+      renderAudit();
+    }
+
+    function init() {
+      const opts = INE_ICCHN.map(x => `<option value="${x[0]}">${x[1]}</option>`).join("");
+      document.getElementById("base-yr").innerHTML = opts;
+      document.getElementById("target-yr").innerHTML = opts;
+      document.getElementById("base-yr").value = "2021";
+      document.getElementById("target-yr").value = "2026-10";
+      loadSampleBc3();
+      recalcAll();
+    }
+
+    init();
+  </script>
+</body>
+</html>
